@@ -26,9 +26,13 @@ You can still keep a password as a second factor.
 - **Signed device records:** a header forged without the database key is rejected.
 - **Diagnostics:** WebAuthn call log and PRF support check.
 
+## Fork Differences
+
+- **Direct YubiKey support without WebAuthn** Windows 10 does not support WebAuthn API v4+, so cannot be used. This allows YubiKeys to be used to store passkeys without requiring Windows 11. This does require KeePass to be run as administrator.
+
 ## Requirements
 
-- Windows 11 22H2 or later (WebAuthn API v4+). Windows 10 only if its WebAuthn API reports v4+ (check in `Tools → KeePassPasskeyKeyProvider`).
+- Windows 11 22H2 or later (WebAuthn API v4+). _or_ a YubiKey
 - KeePass 2.52 or later (tested with 2.58), KDBX 4 database format (KeePass selects it automatically).
 - An authenticator with hmac-secret/PRF support:
   - **hardware FIDO2 security key** — YubiKey 5, SoloKey, Nitrokey 3, Google Titan, etc.;
@@ -37,8 +41,8 @@ You can still keep a password as a second factor.
 
 ## Installation
 
-1. Download `KeePassPasskeyKeyProvider.dll` from [Releases](https://github.com/brlumen/KeePassPasskeyKeyProvider/releases). Release DLLs are built by GitHub Actions from the tagged source; to check that a file came from that build: `gh attestation verify KeePassPasskeyKeyProvider.dll --repo brlumen/KeePassPasskeyKeyProvider`.
-2. Put it into the KeePass `Plugins` folder (for example, `C:\Program Files\KeePass Password Safe 2\Plugins\KeePassPasskeyKeyProvider\`).
+1. Download `KeePassPasskeyKeyProvider.zip` from [Releases](https://github.com/AlexVallat/KeePassPasskeyKeyProvider/releases).
+2. Unzip it into the KeePass `Plugins` folder (for example, `C:\Program Files\KeePass Password Safe 2\Plugins\KeePassPasskeyKeyProvider\`).
 3. Restart KeePass.
 
 ## Usage
@@ -67,12 +71,12 @@ If authentication fails or WebAuthn is unavailable, and the database has a recov
 - **Add device** — a new passkey for this database; the database is saved immediately.
 - **Remove selected device** — the database key is replaced (see "Security model"), the database is saved. The last device cannot be removed.
 - **Create / replace / remove recovery phrase.** The phrase is shown once; you must write it down and confirm it. Replacing and removing also replace the database key.
-- **Windows Hello cleanup…** — opens the cleanup window (see below).
+- **Passkey cleanup…** — opens the cleanup window (see below).
 
 ### `Tools → KeePassPasskeyKeyProvider` window
 
 - Windows WebAuthn API version;
-- **Windows Hello credentials not found in any known database.** Each credential is looked up in open databases, in KeePass's recently used files and in the database at the path saved in the credential. A database that was moved, renamed or saved elsewhere is not detected, so nothing is checked in advance: delete only credentials you are sure are unused — a database whose only device was a deleted credential (and that has no recovery phrase) can no longer be opened. The plugin never deletes credentials on its own: the credential of a device removed from a database may be needed to open an old backup;
+- **Passkey credentials not found in any known database.** Each credential is looked up in open databases, in KeePass's recently used files and in the database at the path saved in the credential. A database that was moved, renamed or saved elsewhere is not detected, so nothing is checked in advance: delete only credentials you are sure are unused — a database whose only device was a deleted credential (and that has no recovery phrase) can no longer be opened. The plugin never deletes credentials on its own: the credential of a device removed from a database may be needed to open an old backup;
 - **PRF diagnostics** — creates a test credential, checks that the authenticator returns a PRF secret and that it is repeatable, and shows the WebAuthn call log. The secret itself is not written to the log. The test credential stays on the authenticator (see "Security model and limitations").
 
 ## How it works
@@ -123,7 +127,7 @@ Report vulnerabilities privately, see [SECURITY.md](SECURITY.md).
 
 ## Troubleshooting
 
-**"Windows WebAuthn API is not available"** — requires WebAuthn API v4+ (Windows 11 22H2 or later) and the file `C:\Windows\System32\webauthn.dll`.
+**"Windows WebAuthn API is not available"** — requires WebAuthn API v4+ and the file `C:\Windows\System32\webauthn.dll`. Windows 10 works only when its installed API reports v4+; check the version in `Tools → KeePassPasskeyKeyProvider`.
 
 **"The authenticator does not support hmac-secret/PRF" on creation**
 - an old U2F key without hmac-secret — a FIDO2 key is required (YubiKey 5 and newer);

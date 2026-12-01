@@ -71,7 +71,7 @@ namespace KeePassPasskeyKeyProvider
 			UpdateRecoveryStatus();
 
 			// Only adding a device needs an authenticator; removal and the phrase work without WebAuthn
-			bool webAuthn = WebAuthnHelper.IsWebAuthnAvailable();
+			bool webAuthn = !(PasskeyHelper.Instance is UnavailablePasskeyHelper);
 			ShowStatus(webAuthn ? Strings.DevicesTabInfo : Strings.WebAuthnUnavailableShort);
 			SetEnabled(true, webAuthn);
 		}

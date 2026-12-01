@@ -50,14 +50,14 @@ namespace KeePassPasskeyKeyProvider
 				if (!ctx.CreatingNewKey)
 					return Unlock(ctx);
 
-				if (!WebAuthnHelper.IsWebAuthnAvailable())
+				if (PasskeyHelper.Instance is UnavailablePasskeyHelper)
 				{
 					MessageService.ShowWarning(Strings.WebAuthnUnavailable);
 					return null;
 				}
 				return CreateNewCredential(ctx);
 			}
-			catch (WebAuthnException ex)
+			catch (PasskeyException ex)
 			{
 				MessageService.ShowWarning(AuthenticationError(ex));
 				return null;
@@ -69,7 +69,7 @@ namespace KeePassPasskeyKeyProvider
 			}
 		}
 
-		private static string AuthenticationError(WebAuthnException ex) =>
+		private static string AuthenticationError(PasskeyException ex) =>
 			string.Format(Strings.AuthenticationError, ex.Message);
 
 		/// <summary>
@@ -185,7 +185,7 @@ namespace KeePassPasskeyKeyProvider
 		/// <summary>Default device label: type by transport, computer name and credential creation time</summary>
 		private static string DefaultLabel(uint transport)
 		{
-			return $"{WebAuthnHelper.TransportName(transport)} ({Environment.MachineName}), {DateTime.Now.ToString("g")}";
+			return $"{PasskeyHelper.TransportName(transport)} ({Environment.MachineName}), {DateTime.Now.ToString("g")}";
 		}
 
 		/// <summary>
@@ -324,13 +324,15 @@ namespace KeePassPasskeyKeyProvider
 			try
 			{
 				// displayName = full path: cleanup in Tools → KeePassPasskeyKeyProvider uses it to find credentials of deleted databases
-				PrfResult created = WebAuthnHelper.CreateCredential(windowHandle, userId, $"KeePass: {dbName}", databasePath);
+				PrfResult created = PasskeyHelper.Instance.CreateCredential(windowHandle, userId, $"KeePass: {dbName}", databasePath);
 
 				// PRF secret: on API 8+ already obtained at creation, otherwise via a separate GetAssertion
 				if (created.PrfSecret == null)
 				{
-					System.Threading.Thread.Sleep(500);
-					created.PrfSecret = WebAuthnHelper.GetPrfSecret(windowHandle, new[] { created.CredentialId }).PrfSecret;
+					TimeSpan waitTimeout = PasskeyHelper.Instance.GetPlatformCredentialWaitTimeout(created.Transport);
+					if (waitTimeout > TimeSpan.Zero)
+						System.Threading.Thread.Sleep((int)Math.Ceiling(waitTimeout.TotalMilliseconds));
+					created.PrfSecret = PasskeyHelper.Instance.GetPrfSecret(windowHandle, new[] { created.CredentialId }).PrfSecret;
 				}
 				return created;
 			}
@@ -351,7 +353,7 @@ namespace KeePassPasskeyKeyProvider
 				return null;
 
 			string problem;
-			if (!WebAuthnHelper.IsWebAuthnAvailable())
+			if (PasskeyHelper.Instance is UnavailablePasskeyHelper)
 				problem = Strings.WebAuthnUnavailable;
 			else
 			{
@@ -359,7 +361,7 @@ namespace KeePassPasskeyKeyProvider
 				{
 					return UnlockWithCredential(set);
 				}
-				catch (WebAuthnException ex)
+				catch (PasskeyException ex)
 				{
 					problem = AuthenticationError(ex);
 				}
@@ -422,13 +424,13 @@ namespace KeePassPasskeyKeyProvider
 		/// <exception cref="CryptographicException">The records are not authentic</exception>
 		private static byte[] UnlockWithCredential(DeviceRecordSet set)
 		{
-			PrfResult assertion = WebAuthnHelper.GetPrfSecret(GetActiveWindowHandle(), DeviceKeyStore.GetAllowList(set.Devices));
+			PrfResult assertion = PasskeyHelper.Instance.GetPrfSecret(GetActiveWindowHandle(), DeviceKeyStore.GetAllowList(set.Devices));
 			byte[] key;
 			try
 			{
 				DeviceRecord record = DeviceKeyStore.Find(set.Devices, assertion.CredentialId);
 				if (record == null)
-					throw new WebAuthnException(Strings.UnknownCredential);
+					throw new PasskeyException(Strings.UnknownCredential);
 
 				key = record.Wrap.Open(assertion.PrfSecret, set.VerificationKey);
 			}

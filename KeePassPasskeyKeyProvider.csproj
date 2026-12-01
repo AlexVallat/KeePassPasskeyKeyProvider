@@ -1,128 +1,63 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
-    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
-    <ProjectGuid>{4938357E-DC8E-4A1D-B112-3432E1E1CD8D}</ProjectGuid>
-    <OutputType>Library</OutputType>
-    <AppDesignerFolder>Properties</AppDesignerFolder>
-    <RootNamespace>KeePassPasskeyKeyProvider</RootNamespace>
-    <AssemblyName>KeePassPasskeyKeyProvider</AssemblyName>
-    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
-    <FileAlignment>512</FileAlignment>
-    <Deterministic>true</Deterministic>
+    <TargetFramework>net472</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <EmbeddedResourceUseDependentUponConvention>true</EmbeddedResourceUseDependentUponConvention>
     <!-- KeePass installation: KeePass.exe reference and the Debug deploy target. Override: -p:KeePassDir=...\ -->
     <KeePassDir Condition=" '$(KeePassDir)' == '' ">C:\Program Files\KeePass Password Safe 2\</KeePassDir>
+
+    <Company>Grigory Ermolaev, Alex Vallat</Company>
+    <Product>KeePass Plugin</Product>
+    <Description>Opens databases with a passkey: a FIDO2 security key, a phone or Windows Hello (Windows WebAuthn API, hmac-secret/PRF).</Description>
+    <Copyright>Copyright © Grigory Ermolaev, Alex Vallat 2006</Copyright>
+    <AssemblyVersion>2.48</AssemblyVersion> <!-- Version of KeePass it's compatible with -->
+    <FileVersion>1.0.1.0</FileVersion> <!-- Version of the plugin itself -->
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
-    <PlatformTarget>AnyCPU</PlatformTarget>
-    <DebugSymbols>true</DebugSymbols>
-    <DebugType>full</DebugType>
-    <Optimize>false</Optimize>
     <OutputPath>$(KeePassDir)Plugins\KeePassPasskeyKeyProvider\</OutputPath>
-    <DefineConstants>DEBUG;TRACE</DefineConstants>
-    <ErrorReport>prompt</ErrorReport>
-    <WarningLevel>4</WarningLevel>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
-    <PlatformTarget>AnyCPU</PlatformTarget>
     <!-- No PDB: the release DLL is reproducible (same bytes on any machine) and has no debug directory -->
     <DebugType>none</DebugType>
-    <Optimize>true</Optimize>
     <OutputPath>bin\Release\</OutputPath>
     <!-- Source paths in the compiled output must not contain the local folder -->
     <PathMap>$(MSBuildProjectDirectory)\=.\</PathMap>
-    <DefineConstants>TRACE</DefineConstants>
-    <ErrorReport>prompt</ErrorReport>
-    <WarningLevel>4</WarningLevel>
   </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="tests\**" />
+    <EmbeddedResource Remove="tests\**" />
+    <None Remove="tests\**" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Update="src\Strings.resx">
+      <LogicalName>KeePassPasskeyKeyProvider.Strings.resources</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Update="src\Strings.ru.resx">
+      <LogicalName>KeePassPasskeyKeyProvider.Strings.ru.resources</LogicalName>
+      <WithCulture>false</WithCulture>
+    </EmbeddedResource>
+    <None Remove="src\bip39-english.txt" />
+    <EmbeddedResource Include="src\bip39-english.txt">
+      <LogicalName>KeePassPasskeyKeyProvider.bip39-english.txt</LogicalName>
+    </EmbeddedResource>
+    <None Remove="src\Resources\passkey.png" />
+    <EmbeddedResource Include="src\Resources\passkey.png">
+      <LogicalName>KeePassPasskeyKeyProvider.passkey.png</LogicalName>
+    </EmbeddedResource>
+    <None Remove="src\Resources\passkey.ico" />
+    <EmbeddedResource Include="src\Resources\passkey.ico">
+      <LogicalName>KeePassPasskeyKeyProvider.passkey.ico</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+  <ItemGroup>
+    <None Remove="KeePassPasskeyKeyProvider.sln.DotSettings" />
+  </ItemGroup>
   <ItemGroup>
     <Reference Include="KeePass">
       <HintPath>$(KeePassDir)KeePass.exe</HintPath>
       <Private>False</Private>
     </Reference>
-    <Reference Include="mscorlib" />
-    <Reference Include="System" />
-    <Reference Include="System.Core" />
-    <Reference Include="System.Drawing" />
-    <Reference Include="System.Windows.Forms" />
+    <PackageReference Include="Yubico.YubiKey" Version="1.18.2" />
   </ItemGroup>
-  <ItemGroup>
-    <Compile Include="src\BusyIndicator.cs" />
-    <Compile Include="src\DeviceKeyStore.cs" />
-    <Compile Include="src\HelloCredentialAudit.cs" />
-    <Compile Include="src\FIDO2KeyProvider.cs" />
-    <Compile Include="src\DeviceNameForm.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="src\DeviceNameForm.Designer.cs">
-      <DependentUpon>DeviceNameForm.cs</DependentUpon>
-    </Compile>
-    <Compile Include="src\FIDO2DevicesControl.cs">
-      <SubType>UserControl</SubType>
-    </Compile>
-    <Compile Include="src\FIDO2DevicesControl.Designer.cs">
-      <DependentUpon>FIDO2DevicesControl.cs</DependentUpon>
-    </Compile>
-    <Compile Include="src\FIDO2OptionsForm.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="src\FIDO2OptionsForm.Designer.cs">
-      <DependentUpon>FIDO2OptionsForm.cs</DependentUpon>
-    </Compile>
-    <Compile Include="src\FIDO2DiagnosticsForm.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="src\KeePassPasskeyKeyProviderExt.cs" />
-    <Compile Include="src\KeyWrap.cs" />
-    <Compile Include="src\EmbeddedResourceManager.cs" />
-    <Compile Include="src\RecoveryPhrase.cs" />
-    <Compile Include="src\SigningKey.cs" />
-    <Compile Include="src\RecoveryPhraseForm.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="src\RecoveryPhraseForm.Designer.cs">
-      <DependentUpon>RecoveryPhraseForm.cs</DependentUpon>
-    </Compile>
-    <Compile Include="src\RecoveryPhraseInputForm.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="src\RecoveryPhraseInputForm.Designer.cs">
-      <DependentUpon>RecoveryPhraseInputForm.cs</DependentUpon>
-    </Compile>
-    <Compile Include="src\Strings.cs" />
-    <Compile Include="src\WebAuthn\WebAuthnApi.cs" />
-    <Compile Include="src\WebAuthn\WebAuthnHelper.cs" />
-    <Compile Include="src\Properties\AssemblyInfo.cs" />
-  </ItemGroup>
-  <ItemGroup>
-    <Content Include=".gitignore" />
-    <Content Include="keepass.version" />
-    <Content Include="README.md" />
-  </ItemGroup>
-  <ItemGroup>
-    <EmbeddedResource Include="src\bip39-english.txt">
-      <LogicalName>KeePassPasskeyKeyProvider.bip39-english.txt</LogicalName>
-    </EmbeddedResource>
-    <EmbeddedResource Include="src\FIDO2OptionsForm.resx">
-      <DependentUpon>FIDO2OptionsForm.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="src\Strings.resx">
-      <LogicalName>KeePassPasskeyKeyProvider.Strings.resources</LogicalName>
-    </EmbeddedResource>
-    <EmbeddedResource Include="src\Strings.ru.resx">
-      <DependentUpon>Strings.resx</DependentUpon>
-      <LogicalName>KeePassPasskeyKeyProvider.Strings.ru.resources</LogicalName>
-      <WithCulture>false</WithCulture>
-    </EmbeddedResource>
-  </ItemGroup>
-  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
-  <!-- To modify your build process, add your task inside one of the targets below and uncomment it.
-		 Other similar extension points exist, see Microsoft.Common.targets.
-	<Target Name="BeforeBuild">
-	</Target>
-	<Target Name="AfterBuild">
-	</Target>
-	-->
 </Project>

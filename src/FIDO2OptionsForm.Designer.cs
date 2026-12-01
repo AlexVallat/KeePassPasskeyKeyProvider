@@ -133,10 +133,11 @@ namespace KeePassPasskeyKeyProvider
 			this.Controls.Add(this.groupBoxHello);
 			this.Controls.Add(this.textBoxTop);
 			this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedDialog;
+			this.Icon = PasskeyIcons.FormIcon;
 			this.MaximizeBox = false;
 			this.MinimizeBox = false;
 			this.Name = "FIDO2OptionsForm";
-			this.ShowIcon = false;
+			this.ShowIcon = true;
 			this.ShowInTaskbar = false;
 			this.StartPosition = System.Windows.Forms.FormStartPosition.CenterParent;
 			this.Text = "KeePassPasskeyKeyProvider";

@@ -63,7 +63,7 @@ namespace KeePassPasskeyKeyProvider
 			var headerCache = new Dictionary<string, List<DeviceRecord>>(StringComparer.OrdinalIgnoreCase);
 			List<DeviceRecord> recentRecords = null;
 
-			foreach (PlatformCredential cred in WebAuthnHelper.ListPlatformCredentials())
+			foreach (PlatformCredential cred in PasskeyHelper.Instance.ListPlatformCredentials())
 			{
 				string path = LooksLikePath(cred.DisplayName) ? cred.DisplayName : null;
 				HelloCredentialStatus status;

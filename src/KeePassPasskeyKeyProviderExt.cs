@@ -25,6 +25,7 @@ namespace KeePassPasskeyKeyProvider
 			}
 
 			PluginHost = host;
+			PasskeyHelper.Initialize();
 			keyProvider = new FIDO2KeyProvider(host);
 			PluginHost.KeyProviderPool.Add(keyProvider);
 			PluginHost.MainWindow.FileCreated += OnFileCreated;
@@ -154,6 +155,7 @@ namespace KeePassPasskeyKeyProvider
 			PluginHost.MainWindow.FileOpened -= OnFileOpened;
 			PluginHost.MainWindow.FileCreated -= OnFileCreated;
 			PluginHost.KeyProviderPool.Remove(keyProvider);
+			PasskeyHelper.Clear();
 		}
 
 		public override ToolStripMenuItem GetMenuItem(PluginMenuType t)
@@ -169,8 +171,7 @@ namespace KeePassPasskeyKeyProvider
 			return menuItem;
 		}
 
-		// Standard KeePass "key" icon (16×16)
-		public override Image SmallIcon => PluginHost?.MainWindow.ClientIcons.Images[(int)PwIcon.Key];
+		public override Image SmallIcon => PasskeyIcons.SmallImage;
 		public override string UpdateUrl => "https://raw.githubusercontent.com/brlumen/KeePassPasskeyKeyProvider/master/keepass.version";
 	}
 }

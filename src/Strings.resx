@@ -77,7 +77,7 @@
 		<value>The change is not saved to the file yet. Until the database is saved, the file on disk (and any older copies) still accepts the removed device or recovery phrase. Save the database.</value>
 	</data>
 	<data name="CheckApi" xml:space="preserve">
-		<value>Check API</value>
+		<value>Check capabilities</value>
 	</data>
 	<data name="Close" xml:space="preserve">
 		<value>Close</value>
@@ -115,7 +115,7 @@ Other devices: File → Database Settings → "FIDO2" tab.</value>
 		<value>Delete checked</value>
 	</data>
 	<data name="DeleteCredentialsConfirm" xml:space="preserve">
-		<value>Delete {0} Windows Hello credential(s)?</value>
+		<value>Delete {0} passkey credential(s)?</value>
 	</data>
 	<data name="DeleteCredentialsRisk" xml:space="preserve">
 		<value>The plugin checks only the saved path, open databases and recently used files. A database that was moved, renamed or saved elsewhere is not detected.
@@ -154,6 +154,15 @@ If a deleted credential is the only device of such a database and it has no reco
 	<data name="DiagApiVersion" xml:space="preserve">
 		<value>✓ API version: {0}</value>
 	</data>
+	<data name="DiagProviderAvailable" xml:space="preserve">
+		<value>✓ Passkey provider is available: {0}</value>
+	</data>
+	<data name="DiagProviderName" xml:space="preserve">
+		<value>✓ Provider: {0}</value>
+	</data>
+	<data name="DiagProviderUnavailable" xml:space="preserve">
+		<value>❌ ERROR: {0} is unavailable!</value>
+	</data>
 	<data name="DiagCause1" xml:space="preserve">
 		<value>  1. The authenticator does not support the PRF / hmac-secret extension</value>
 	</data>
@@ -161,10 +170,10 @@ If a deleted credential is the only device of such a database and it has no reco
 		<value>  2. The authenticator or Windows did not enable PRF when creating the credential</value>
 	</data>
 	<data name="DiagCause3" xml:space="preserve">
-		<value>  3. Problems with the Windows WebAuthn API</value>
+		<value>  3. Problems with the passkey provider</value>
 	</data>
 	<data name="DiagCheckingApi" xml:space="preserve">
-		<value>&gt;&gt;&gt; Checking Windows WebAuthn API...</value>
+		<value>Checking Passkey authenticator capabilities</value>
 	</data>
 	<data name="DiagCreateFailed" xml:space="preserve">
 		<value>❌ ERROR creating credential: {0}</value>
@@ -185,16 +194,16 @@ If a deleted credential is the only device of such a database and it has no reco
 		<value>❌ ERROR getting PRF secret: {0}</value>
 	</data>
 	<data name="DiagHeader" xml:space="preserve">
-		<value>=== FIDO2 Diagnostics - PRF Extension ===</value>
+		<value>=== Passkey Diagnostics - PRF Extension ===</value>
 	</data>
 	<data name="DiagIntro1" xml:space="preserve">
-		<value>This utility checks whether your authenticator (security key, Windows Hello, phone) supports</value>
+		<value>This utility checks whether your passkey authenticator (security key, Windows Hello, phone) supports</value>
 	</data>
 	<data name="DiagIntro2" xml:space="preserve">
-		<value>the PRF (Pseudo-Random Function) extension - WebAuthn Level 3.</value>
+		<value>the PRF (Pseudo-Random Function) passkey capability.</value>
 	</data>
 	<data name="DiagIntro3" xml:space="preserve">
-		<value>PRF is the WebAuthn extension built on the CTAP hmac-secret extension of FIDO2 authenticators.</value>
+		<value>PRF is the passkey capability built on the CTAP hmac-secret extension of passkey authenticators.</value>
 	</data>
 	<data name="DiagKeyMayNotSupport" xml:space="preserve">
 		<value>  The authenticator may not support PRF.</value>
@@ -203,7 +212,7 @@ If a deleted credential is the only device of such a database and it has no reco
 		<value>║  ❌ THE AUTHENTICATOR DOES NOT SUPPORT PRF                ║</value>
 	</data>
 	<data name="DiagKeyNoPrfReason" xml:space="preserve">
-		<value>║     or Windows WebAuthn API did not pass the extension    ║</value>
+		<value>║     or the passkey provider did not pass the extension    ║</value>
 	</data>
 	<data name="DiagKeySupportsPrf" xml:space="preserve">
 		<value>║  ✓ THE AUTHENTICATOR SUPPORTS PRF!                        ║</value>
@@ -214,11 +223,14 @@ If a deleted credential is the only device of such a database and it has no reco
 	<data name="DiagPinAgain" xml:space="preserve">
 		<value>  (confirmation on the authenticator will be required again)</value>
 	</data>
+	<data name="DiagPlatformAuthenticator" xml:space="preserve">
+		<value>✓ Passkey platform authenticator: {0}</value>
+	</data>
 	<data name="DiagPlatformAvailable" xml:space="preserve">
-		<value>Available (Windows Hello)</value>
+		<value>Available</value>
 	</data>
 	<data name="DiagPlatformCheckFailed" xml:space="preserve">
-		<value>⚠ Failed to check Platform Authenticator (HRESULT: 0x{0:X8})</value>
+		<value>⚠ Failed to check Passkey platform authenticator (HRESULT: 0x{0:X8})</value>
 	</data>
 	<data name="DiagPlatformUnavailable" xml:space="preserve">
 		<value>Unavailable</value>
@@ -233,16 +245,11 @@ If a deleted credential is the only device of such a database and it has no reco
 		<value>✓✓✓ SUCCESS! PRF secret received!</value>
 	</data>
 	<data name="DiagPrfTestConfirm" xml:space="preserve">
-		<value>A TEST credential will now be created. Depending on your choice in the "Windows Security" window, it is created on a FIDO2 security key, in Windows Hello or on a phone (a passkey on a phone is synced to the provider account, e.g. Google).
+		<value>A TEST credential will now be created. It may be stored on a security key or platform authenticator.
 
-You will need to confirm the creation and then the use of the credential (PIN, touch, biometrics).
+You will need to confirm the creation and use of the credential (PIN, touch or biometrics).
 
-The test does NOT affect your databases, but the test credential stays on the authenticator and takes a discoverable credential slot. To remove it:
-• Windows Hello — in the Windows Hello list of the "Tools → KeePassPasskeyKeyProvider" window or in Settings → Accounts → Passkeys;
-• security key — with the manufacturer's tool (e.g. Yubico Authenticator, ykman) or in a browser's security key settings;
-• phone — in the password manager of the passkey provider.
-
-Do NOT reset the security key in Windows Settings: a reset deletes all its credentials, including those that open your databases.
+The test does NOT affect your databases, but the test credential remains on the authenticator and occupies a discoverable credential slot. Remove it through the authenticator or passkey provider's management tools.
 
 Continue the test?</value>
 	</data>
@@ -274,10 +281,10 @@ Continue the test?</value>
 		<value>  ❌ Secret does NOT match the one received at creation: this authenticator cannot be used reliably!</value>
 	</data>
 	<data name="DiagStartingPrfTest" xml:space="preserve">
-		<value>&gt;&gt;&gt; Starting PRF (Pseudo-Random Function) test...</value>
+		<value>&gt;&gt;&gt; Starting Passkey PRF test...</value>
 	</data>
 	<data name="DiagStep1" xml:space="preserve">
-		<value>1. Click 'Check API' to check WebAuthn API availability</value>
+		<value>1. Click 'Check capabilities' to check passkey authenticator capabilities</value>
 	</data>
 	<data name="DiagStep1Creating" xml:space="preserve">
 		<value>Step 1: Creating a test credential with the PRF extension...</value>
@@ -292,7 +299,7 @@ Continue the test?</value>
 		<value>Steps:</value>
 	</data>
 	<data name="DiagSystemReady" xml:space="preserve">
-		<value>The system is ready to work with FIDO2 authenticators.</value>
+		<value>The system is ready to work with passkey authenticators.</value>
 	</data>
 	<data name="DiagTestCancelled" xml:space="preserve">
 		<value>Test cancelled by the user.</value>
@@ -304,10 +311,10 @@ Continue the test?</value>
 		<value>❌ UNEXPECTED ERROR: {0}</value>
 	</data>
 	<data name="DiagWaitingForHello" xml:space="preserve">
-		<value>  Waiting {0} s: Windows Hello does not offer a passkey right after creating it...</value>
+		<value>  Waiting {0} s: the Passkey platform authenticator may not publish a passkey immediately...</value>
 	</data>
 	<data name="DiagnosticsTitle" xml:space="preserve">
-		<value>FIDO2 Diagnostics - PRF Support Check</value>
+		<value>Passkey Diagnostics - PRF Support Check</value>
 	</data>
 	<data name="Done" xml:space="preserve">
 		<value>Done</value>
@@ -322,10 +329,22 @@ Continue the test?</value>
 		<value>Failed to get the list: {0}</value>
 	</data>
 	<data name="HelloCleanupButton" xml:space="preserve">
-		<value>Windows Hello cleanup…</value>
+		<value>Passkey cleanup…</value>
 	</data>
 	<data name="HelloCredentialsGroup" xml:space="preserve">
-		<value>Windows Hello credentials for {0}</value>
+		<value>Passkey credentials for {0}</value>
+	</data>
+	<data name="PasskeyCredentialCleanup" xml:space="preserve">
+		<value>Passkey credential cleanup…</value>
+	</data>
+	<data name="PasskeyCredentialsGroup" xml:space="preserve">
+		<value>Passkey credentials for {0}</value>
+	</data>
+	<data name="PasskeyAuthenticationName" xml:space="preserve">
+		<value>Passkey authentication</value>
+	</data>
+	<data name="PasskeyAuthenticationUnavailable" xml:space="preserve">
+		<value>Passkey authentication is unavailable</value>
 	</data>
 	<data name="HmacSecretNotReturned" xml:space="preserve">
 		<value>hmac-secret not returned by authenticator. Make sure the credential was created with hmac-secret/PRF and the authenticator supports it.</value>
@@ -523,6 +542,19 @@ Type: {1}</value>
 	</data>
 	<data name="VerifyPhraseDescription" xml:space="preserve">
 		<value>To verify, enter the phrase words with the given numbers.</value>
+	</data>
+	<data name="PasskeyProviderAvailable" xml:space="preserve">
+		<value>{0} is available.
+Database devices: File → Database Settings → "FIDO2" tab.</value>
+	</data>
+	<data name="PasskeyProviderUnavailable" xml:space="preserve">
+		<value>{0} is not available.</value>
+	</data>
+	<data name="WebAuthnApiUnavailableReason" xml:space="preserve">
+		<value>Windows WebAuthn API could not be found.</value>
+	</data>
+	<data name="WebAuthnApiVersionTooOldReason" xml:space="preserve">
+		<value>Windows WebAuthn API v{0} is below the required v{1}.</value>
 	</data>
 	<data name="WebAuthnAvailableInfo" xml:space="preserve">
 		<value>Windows WebAuthn API is available (version {0}).

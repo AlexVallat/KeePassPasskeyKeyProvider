@@ -1,5 +1,8 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 18
+VisualStudioVersion = 18.11.12402.416
+MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "KeePassPasskeyKeyProvider", "KeePassPasskeyKeyProvider.csproj", "{4938357E-DC8E-4A1D-B112-3432E1E1CD8D}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{6AEBB4A2-B2CB-464F-BE51-C3979153BAAF}"
@@ -21,7 +24,13 @@ Global
 		{8DFAFF6D-8663-4725-9879-80BC113DA74E}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{8DFAFF6D-8663-4725-9879-80BC113DA74E}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{8DFAFF6D-8663-4725-9879-80BC113DA74E} = {6AEBB4A2-B2CB-464F-BE51-C3979153BAAF}
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {64CE5A05-217E-49B2-B24C-7F2E9B60B44F}
 	EndGlobalSection
 EndGlobal

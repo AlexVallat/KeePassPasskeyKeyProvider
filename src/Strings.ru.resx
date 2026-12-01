@@ -77,7 +77,7 @@
 		<value>Изменение ещё не сохранено в файл. Пока база не сохранена, файл на диске (и его старые копии) по‑прежнему принимает удалённое устройство или фразу восстановления. Сохраните базу.</value>
 	</data>
 	<data name="CheckApi" xml:space="preserve">
-		<value>Проверить API</value>
+		<value>Проверить возможности</value>
 	</data>
 	<data name="Close" xml:space="preserve">
 		<value>Закрыть</value>
@@ -115,7 +115,7 @@
 		<value>Удалить отмеченные</value>
 	</data>
 	<data name="DeleteCredentialsConfirm" xml:space="preserve">
-		<value>Удалить {0} credential Windows Hello?</value>
+		<value>Удалить {0} credential passkey?</value>
 	</data>
 	<data name="DeleteCredentialsRisk" xml:space="preserve">
 		<value>Плагин проверяет только сохранённый путь, открытые базы и недавно открывавшиеся файлы. Перемещённую, переименованную или сохранённую в другом месте базу он не обнаружит.
@@ -154,6 +154,15 @@
 	<data name="DiagApiVersion" xml:space="preserve">
 		<value>✓ Версия API: {0}</value>
 	</data>
+	<data name="DiagProviderAvailable" xml:space="preserve">
+		<value>✓ Провайдер Passkey доступен: {0}</value>
+	</data>
+	<data name="DiagProviderName" xml:space="preserve">
+		<value>✓ Провайдер: {0}</value>
+	</data>
+	<data name="DiagProviderUnavailable" xml:space="preserve">
+		<value>❌ ОШИБКА: {0} недоступен!</value>
+	</data>
 	<data name="DiagCause1" xml:space="preserve">
 		<value>  1. Аутентификатор не поддерживает расширение PRF / hmac-secret</value>
 	</data>
@@ -161,10 +170,10 @@
 		<value>  2. Аутентификатор или Windows не включили PRF при создании credential</value>
 	</data>
 	<data name="DiagCause3" xml:space="preserve">
-		<value>  3. Проблемы с Windows WebAuthn API</value>
+		<value>  3. Проблемы с провайдером passkey</value>
 	</data>
 	<data name="DiagCheckingApi" xml:space="preserve">
-		<value>&gt;&gt;&gt; Проверка Windows WebAuthn API...</value>
+		<value>Проверка возможностей аутентификаторов Passkey</value>
 	</data>
 	<data name="DiagCreateFailed" xml:space="preserve">
 		<value>❌ ОШИБКА при создании credential: {0}</value>
@@ -185,16 +194,16 @@
 		<value>❌ ОШИБКА при получении PRF secret: {0}</value>
 	</data>
 	<data name="DiagHeader" xml:space="preserve">
-		<value>=== FIDO2 Диагностика - PRF Extension ===</value>
+		<value>=== Диагностика Passkey - PRF Extension ===</value>
 	</data>
 	<data name="DiagIntro1" xml:space="preserve">
-		<value>Эта утилита проверяет, поддерживает ли ваш аутентификатор (ключ безопасности, Windows Hello, телефон)</value>
+		<value>Эта утилита проверяет, поддерживает ли ваш аутентификатор Passkey (ключ безопасности, Windows Hello, телефон)</value>
 	</data>
 	<data name="DiagIntro2" xml:space="preserve">
-		<value>расширение PRF (Pseudo-Random Function) - WebAuthn Level 3.</value>
+		<value>возможность PRF (Pseudo-Random Function).</value>
 	</data>
 	<data name="DiagIntro3" xml:space="preserve">
-		<value>PRF — расширение WebAuthn, построенное на расширении CTAP hmac-secret FIDO2‑аутентификаторов.</value>
+		<value>PRF — возможность Passkey, построенная на расширении CTAP hmac-secret аутентификаторов.</value>
 	</data>
 	<data name="DiagKeyMayNotSupport" xml:space="preserve">
 		<value>  Возможно, аутентификатор не поддерживает PRF.</value>
@@ -203,7 +212,7 @@
 		<value>║  ❌ АУТЕНТИФИКАТОР НЕ ПОДДЕРЖИВАЕТ PRF                    ║</value>
 	</data>
 	<data name="DiagKeyNoPrfReason" xml:space="preserve">
-		<value>║     или Windows WebAuthn API не передал расширение        ║</value>
+		<value>║     или провайдер passkey не передал расширение           ║</value>
 	</data>
 	<data name="DiagKeySupportsPrf" xml:space="preserve">
 		<value>║  ✓ АУТЕНТИФИКАТОР ПОДДЕРЖИВАЕТ PRF!                       ║</value>
@@ -214,11 +223,14 @@
 	<data name="DiagPinAgain" xml:space="preserve">
 		<value>  (снова потребуется подтверждение на аутентификаторе)</value>
 	</data>
+	<data name="DiagPlatformAuthenticator" xml:space="preserve">
+		<value>✓ Платформенный аутентификатор Passkey: {0}</value>
+	</data>
 	<data name="DiagPlatformAvailable" xml:space="preserve">
-		<value>Доступен (Windows Hello)</value>
+		<value>Доступен</value>
 	</data>
 	<data name="DiagPlatformCheckFailed" xml:space="preserve">
-		<value>⚠ Не удалось проверить Platform Authenticator (HRESULT: 0x{0:X8})</value>
+		<value>⚠ Не удалось проверить платформенный аутентификатор Passkey (HRESULT: 0x{0:X8})</value>
 	</data>
 	<data name="DiagPlatformUnavailable" xml:space="preserve">
 		<value>Недоступен</value>
@@ -233,16 +245,11 @@
 		<value>✓✓✓ УСПЕХ! PRF secret получен!</value>
 	</data>
 	<data name="DiagPrfTestConfirm" xml:space="preserve">
-		<value>Сейчас будет создан ТЕСТОВЫЙ credential. В зависимости от выбора в окне «Безопасность Windows» он создаётся на FIDO2‑ключе, в Windows Hello или на телефоне (passkey на телефоне синхронизируется с аккаунтом провайдера, например Google).
+		<value>Сейчас будет создан ТЕСТОВЫЙ credential. Он может быть сохранён на ключе безопасности или в платформенном аутентификаторе.
 
-Потребуется подтвердить создание, а затем использование credential (PIN‑код, касание ключа, биометрия).
+Потребуется подтвердить создание и последующее использование credential (PIN‑код, касание или биометрия).
 
-Тест НЕ затрагивает ваши базы, но тестовый credential останется на аутентификаторе и займёт место для discoverable credential. Как его удалить:
-• Windows Hello — в списке Windows Hello окна «Сервис → KeePassPasskeyKeyProvider» или в Параметры → Учётные записи → Ключи доступа;
-• ключ безопасности — утилитой производителя (например, Yubico Authenticator, ykman) или в настройках ключей безопасности браузера;
-• телефон — в менеджере паролей провайдера passkey.
-
-НЕ сбрасывайте ключ безопасности в Параметрах Windows: сброс удаляет все его credential, в том числе те, которыми открываются ваши базы.
+Тест НЕ затрагивает ваши базы, но тестовый credential останется на аутентификаторе и займёт место для discoverable credential. Удалить его можно средствами управления аутентификатора или провайдера passkey.
 
 Продолжить тест?</value>
 	</data>
@@ -274,10 +281,10 @@
 		<value>  ❌ Секрет НЕ совпадает с полученным при создании: на этот аутентификатор нельзя положиться!</value>
 	</data>
 	<data name="DiagStartingPrfTest" xml:space="preserve">
-		<value>&gt;&gt;&gt; Начало теста PRF (Pseudo-Random Function)...</value>
+		<value>&gt;&gt;&gt; Начало теста PRF для Passkey...</value>
 	</data>
 	<data name="DiagStep1" xml:space="preserve">
-		<value>1. Нажмите 'Проверить API' для проверки доступности WebAuthn API</value>
+		<value>1. Нажмите 'Проверить возможности' для проверки возможностей аутентификаторов Passkey</value>
 	</data>
 	<data name="DiagStep1Creating" xml:space="preserve">
 		<value>Шаг 1: Создание тестового credential с PRF extension...</value>
@@ -292,7 +299,7 @@
 		<value>Шаги:</value>
 	</data>
 	<data name="DiagSystemReady" xml:space="preserve">
-		<value>Система готова к работе с FIDO2‑аутентификаторами.</value>
+		<value>Система готова к работе с аутентификаторами Passkey.</value>
 	</data>
 	<data name="DiagTestCancelled" xml:space="preserve">
 		<value>Тест отменён пользователем.</value>
@@ -304,10 +311,10 @@
 		<value>❌ НЕПРЕДВИДЕННАЯ ОШИБКА: {0}</value>
 	</data>
 	<data name="DiagWaitingForHello" xml:space="preserve">
-		<value>  Ожидание {0} с: Windows Hello предлагает ключ доступа не сразу после создания...</value>
+		<value>  Ожидание {0} с: платформенный аутентификатор Passkey может не опубликовать ключ доступа сразу...</value>
 	</data>
 	<data name="DiagnosticsTitle" xml:space="preserve">
-		<value>FIDO2 Диагностика - Проверка поддержки PRF</value>
+		<value>Диагностика Passkey - Проверка поддержки PRF</value>
 	</data>
 	<data name="Done" xml:space="preserve">
 		<value>Готово</value>
@@ -326,6 +333,18 @@
 	</data>
 	<data name="HelloCredentialsGroup" xml:space="preserve">
 		<value>Credential Windows Hello для {0}</value>
+	</data>
+	<data name="PasskeyCredentialCleanup" xml:space="preserve">
+		<value>Очистка credential passkey…</value>
+	</data>
+	<data name="PasskeyCredentialsGroup" xml:space="preserve">
+		<value>Credential passkey для {0}</value>
+	</data>
+	<data name="PasskeyAuthenticationName" xml:space="preserve">
+		<value>Аутентификация Passkey</value>
+	</data>
+	<data name="PasskeyAuthenticationUnavailable" xml:space="preserve">
+		<value>Аутентификация passkey недоступна</value>
 	</data>
 	<data name="HmacSecretNotReturned" xml:space="preserve">
 		<value>Аутентификатор не вернул hmac-secret. Убедитесь, что credential был создан с hmac-secret/PRF и аутентификатор его поддерживает.</value>
@@ -523,6 +542,19 @@
 	</data>
 	<data name="VerifyPhraseDescription" xml:space="preserve">
 		<value>Для проверки введите слова фразы с указанными номерами.</value>
+	</data>
+	<data name="PasskeyProviderAvailable" xml:space="preserve">
+		<value>{0} доступен.
+Устройства базы: Файл → Параметры базы → вкладка «FIDO2».</value>
+	</data>
+	<data name="PasskeyProviderUnavailable" xml:space="preserve">
+		<value>{0} недоступен.</value>
+	</data>
+	<data name="WebAuthnApiUnavailableReason" xml:space="preserve">
+		<value>Windows WebAuthn API не найден.</value>
+	</data>
+	<data name="WebAuthnApiVersionTooOldReason" xml:space="preserve">
+		<value>Windows WebAuthn API v{0} старше требуемой версии v{1}.</value>
 	</data>
 	<data name="WebAuthnAvailableInfo" xml:space="preserve">
 		<value>Windows WebAuthn API доступен (версия {0}).

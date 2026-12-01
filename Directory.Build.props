@@ -1,0 +1,5 @@
+<Project>
+  <PropertyGroup>
+	<KeePassDir Condition=" '$(KeePassDir)' == '' ">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\KeePass-Source\Build\KeePass\Debug\'))</KeePassDir>
+  </PropertyGroup>
+</Project>

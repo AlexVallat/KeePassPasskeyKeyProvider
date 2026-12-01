@@ -12,33 +12,54 @@ namespace KeePassPasskeyKeyProvider.WebAuthn
 	/// High-level helper for the Windows WebAuthn API
 	/// with hmac-secret/PRF extension support for deriving deterministic keys
 	/// </summary>
-	public static class WebAuthnHelper
+	public class WebAuthnHelper : IPasskeyHelper
 	{
-		// IMPORTANT: RP_ID and PRF_SALT are part of the key "format". Changing them makes existing databases unopenable!
-		// Unique RP ID: with discoverable credentials an empty allowList shows ALL credentials for the RP,
-		// and with "localhost" the list would include passkeys from local web development.
-		private const string RP_ID = "keepass-fido2.local";
-		public static string RpId => RP_ID;
-		private const string RP_NAME = "KeePassPasskeyKeyProvider";
 		private const uint TIMEOUT_MS = 120000; // 2 minutes: hybrid (phone) needs time for QR/BLE
 
-		// Minimum API version: pHmacSecretSaltValues in GetAssertion (API 4 = Win10 22H2 / Win11)
+		// Minimum API version: pHmacSecretSaltValues in GetAssertion (API 4)
 		private const uint MIN_API_VERSION = WebAuthnApi.WEBAUTHN_API_VERSION_4;
 
-		// PRF salt (32 bytes). Windows transforms it per the WebAuthn PRF spec:
-		// hmac-secret salt = SHA-256("WebAuthn PRF" || 0x00 || PRF_SALT)
-		private static readonly byte[] PRF_SALT =
+
+		/// <inheritdoc />
+		public Action<string> Logger { get; set; }
+
+		private readonly uint _apiVersion;
+
+		private WebAuthnHelper(uint apiVersion)
 		{
-			0x4B, 0x65, 0x65, 0x50, 0x61, 0x73, 0x73, 0x46,
-			0x49, 0x44, 0x4F, 0x32, 0x50, 0x52, 0x46, 0x53,
-			0x61, 0x6C, 0x74, 0x76, 0x31, 0x00, 0x00, 0x00,
-			0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
-		};
+			_apiVersion = apiVersion;
+		}
 
-		/// <summary>Logging delegate (the diagnostics form subscribes to it)</summary>
-		public static Action<string> Logger { get; set; }
+		/// <inheritdoc />
+		public string Name => $"Windows WebAuthn API (version {_apiVersion})";
+		public IEnumerable<string> UnavailableReasons => new string[0];
 
-		private static void Log(string message) => Logger?.Invoke("[WebAuthn] " + message);
+		public static IPasskeyHelper CreateIfAvailable(out string unavailableReason)
+		{
+			uint apiVersion = GetNativeApiVersion();
+			if (apiVersion >= MIN_API_VERSION)
+			{
+				unavailableReason = null;
+				return new WebAuthnHelper(apiVersion);
+			}
+
+			unavailableReason = apiVersion == 0
+				? string.Format(Strings.WebAuthnApiUnavailableReason)
+				: string.Format(Strings.WebAuthnApiVersionTooOldReason, apiVersion, MIN_API_VERSION);
+			return null;
+		}
+
+		private static uint GetNativeApiVersion()
+		{
+			try
+			{
+				return WebAuthnApi.WebAuthNGetApiVersionNumber();
+			}
+			catch (DllNotFoundException) { return 0; }
+			catch (EntryPointNotFoundException) { return 0; }
+		}
+
+		private void Log(string message) => Logger?.Invoke("[WebAuthn] " + message);
 
 		private static string DumpBytes(IntPtr ptr, uint length, int maxLength = 64)
 		{
@@ -71,44 +92,15 @@ namespace KeePassPasskeyKeyProvider.WebAuthn
 			return ptr;
 		}
 
-		/// <summary>
-		/// Checks that the WebAuthn API of the required version is available
-		/// </summary>
-		public static bool IsWebAuthnAvailable()
-		{
-			return GetApiVersion() >= MIN_API_VERSION;
-		}
-
-		/// <summary>
-		/// Gets the WebAuthn API version (0 if unavailable)
-		/// </summary>
-		public static uint GetApiVersion()
-		{
-			try
-			{
-				return WebAuthnApi.WebAuthNGetApiVersionNumber();
-			}
-			catch (DllNotFoundException) { return 0; }
-			catch (EntryPointNotFoundException) { return 0; }
-		}
-
-		/// <summary>
-		/// Creates a new credential with the hmac-secret/PRF extension.
-		/// The credential is discoverable (resident): the key stores it itself, and on GetAssertion
-		/// with an empty allowList the authenticator returns the credential ID in the response.
-		/// </summary>
-		/// <param name="userName">User/database name shown in Windows dialogs and on the phone</param>
-		/// <param name="displayName">Full database path, used by cleanup to find orphaned credentials</param>
-		/// <returns>Credential ID and, if API ≥ 8, the PRF secret right away (otherwise null)</returns>
-		public static PrfResult CreateCredential(IntPtr windowHandle, byte[] userId, string userName, string displayName = null)
+		/// <inheritdoc />
+		public PrfResult CreateCredential(IntPtr windowHandle, byte[] userId, string userName, string displayName = null)
 		{
 			if (userId == null || userId.Length == 0)
 				throw new ArgumentException("User ID cannot be null or empty", nameof(userId));
 			if (string.IsNullOrWhiteSpace(userName))
 				throw new ArgumentException("User name cannot be empty", nameof(userName));
 
-			uint apiVersion = GetApiVersion();
-			Log($"Creating credential: RP ID=\"{RP_ID}\", user=\"{userName}\", API v{apiVersion}, userId {userId.Length} bytes");
+			Log($"Creating credential: RP ID=\"{PasskeyHelper.RP_ID}\", user=\"{userName}\", API v{_apiVersion}, userId {userId.Length} bytes");
 
 			IntPtr pUserId = IntPtr.Zero;
 			IntPtr pClientDataJson = IntPtr.Zero;
@@ -126,8 +118,8 @@ namespace KeePassPasskeyKeyProvider.WebAuthn
 				var rpInfo = new WebAuthnApi.WEBAUTHN_RP_ENTITY_INFORMATION
 				{
 					dwVersion = 1,
-					pwszId = RP_ID,
-					pwszName = RP_NAME
+					pwszId = PasskeyHelper.RP_ID,
+					pwszName = PasskeyHelper.RP_NAME
 				};
 
 				var userInfo = new WebAuthnApi.WEBAUTHN_USER_ENTITY_INFORMATION
@@ -174,14 +166,14 @@ namespace KeePassPasskeyKeyProvider.WebAuthn
 				// API 8+: pPRFGlobalEval performs PRF eval right at creation (as Chrome 147+ does;
 				// without it Windows Hello returns bPrfEnabled=false). The secret arrives in attestation.pHmacSecret.
 				// Options version must be supported by the running API: v5 = API 4, v6 = API 6, v8 = API 8.
-				bool usePrfFlag = apiVersion >= WebAuthnApi.WEBAUTHN_API_VERSION_6;
-				bool usePrfEval = apiVersion >= WebAuthnApi.WEBAUTHN_API_VERSION_8;
+				bool usePrfFlag = _apiVersion >= WebAuthnApi.WEBAUTHN_API_VERSION_6;
+				bool usePrfEval = _apiVersion >= WebAuthnApi.WEBAUTHN_API_VERSION_8;
 				if (usePrfEval)
 				{
-					pSaltBytes = AllocBytes(PRF_SALT);
+					pSaltBytes = AllocBytes(PasskeyHelper.PRF_SALT);
 					pSalt = AllocStruct(new WebAuthnApi.WEBAUTHN_HMAC_SECRET_SALT
 					{
-						cbFirst = (uint)PRF_SALT.Length,
+						cbFirst = (uint)PasskeyHelper.PRF_SALT.Length,
 						pbFirst = pSaltBytes
 					});
 				}
@@ -263,7 +255,7 @@ namespace KeePassPasskeyKeyProvider.WebAuthn
 		/// <summary>
 		/// Reads the first value from PWEBAUTHN_HMAC_SECRET_SALT (hmac-secret/PRF result); null if empty
 		/// </summary>
-		private static byte[] ReadHmacSecret(IntPtr pHmacSecret)
+		private byte[] ReadHmacSecret(IntPtr pHmacSecret)
 		{
 			if (pHmacSecret == IntPtr.Zero) return null;
 			var secret = Marshal.PtrToStructure<WebAuthnApi.WEBAUTHN_HMAC_SECRET_SALT>(pHmacSecret);
@@ -275,7 +267,7 @@ namespace KeePassPasskeyKeyProvider.WebAuthn
 		/// <summary>
 		/// Looks for "hmac-secret" with BOOL TRUE among the attestation output extensions
 		/// </summary>
-		private static bool ReadHmacSecretExtensionOutput(WebAuthnApi.WEBAUTHN_EXTENSIONS extensions)
+		private bool ReadHmacSecretExtensionOutput(WebAuthnApi.WEBAUTHN_EXTENSIONS extensions)
 		{
 			int extSize = Marshal.SizeOf(typeof(WebAuthnApi.WEBAUTHN_EXTENSION));
 			for (uint i = 0; i < extensions.cExtensions && extensions.pExtensions != IntPtr.Zero; i++)
@@ -291,17 +283,11 @@ namespace KeePassPasskeyKeyProvider.WebAuthn
 			return false;
 		}
 
-		/// <summary>
-		/// Gets the PRF secret (32 bytes, deterministic) from the authenticator.
-		/// </summary>
-		/// <param name="allowList">Credential IDs the authenticator chooses from (Windows opens
-		/// Hello directly if one of them is on this PC). null/empty means discoverable mode: the authenticator presents
-		/// a credential for the RP itself; if there are several, Windows shows a picker</param>
-		/// <returns>PRF secret and the credential ID it was obtained with</returns>
-		public static PrfResult GetPrfSecret(IntPtr windowHandle, IList<byte[]> allowList = null)
+		/// <inheritdoc />
+		public PrfResult GetPrfSecret(IntPtr windowHandle, IList<byte[]> allowList = null)
 		{
 			bool discoverable = allowList == null || allowList.Count == 0;
-			Log($"Getting hmac-secret: RP ID=\"{RP_ID}\", API v{GetApiVersion()}, " +
+			Log($"Getting hmac-secret: RP ID=\"{PasskeyHelper.RP_ID}\", API v{_apiVersion}, " +
 			    (discoverable ? "discoverable (allowList empty)" : $"allowList of {allowList.Count} credential(s)"));
 
 			IntPtr pClientDataJson = IntPtr.Zero;
@@ -350,10 +336,10 @@ namespace KeePassPasskeyKeyProvider.WebAuthn
 				}
 
 				// Salt: WEBAUTHN_HMAC_SECRET_SALT_VALUES → pGlobalHmacSalt → WEBAUTHN_HMAC_SECRET_SALT → PRF_SALT
-				pSaltBytes = AllocBytes(PRF_SALT);
+				pSaltBytes = AllocBytes(PasskeyHelper.PRF_SALT);
 				pSalt = AllocStruct(new WebAuthnApi.WEBAUTHN_HMAC_SECRET_SALT
 				{
-					cbFirst = (uint)PRF_SALT.Length,
+					cbFirst = (uint)PasskeyHelper.PRF_SALT.Length,
 					pbFirst = pSaltBytes
 				});
 				pSaltValues = AllocStruct(new WebAuthnApi.WEBAUTHN_HMAC_SECRET_SALT_VALUES
@@ -372,11 +358,11 @@ namespace KeePassPasskeyKeyProvider.WebAuthn
 					pHmacSecretSaltValues = pSaltValues
 				};
 
-				Log($"GetAssertion: options v{options.dwVersion}, pHmacSecretSaltValues (global salt {PRF_SALT.Length} bytes)");
+				Log($"GetAssertion: options v{options.dwVersion}, pHmacSecretSaltValues (global salt {PasskeyHelper.PRF_SALT.Length} bytes)");
 				IntPtr hWnd = PrepareOwnerWindow(windowHandle);
 				IntPtr pResult = IntPtr.Zero;
 				int hr = RunNativeCall(hWnd, () => WebAuthnApi.WebAuthNAuthenticatorGetAssertion(
-					hWnd, RP_ID, ref clientData, ref options, out pResult));
+					hWnd, PasskeyHelper.RP_ID, ref clientData, ref options, out pResult));
 				pAssertion = pResult;
 
 				if (hr != 0)
@@ -429,29 +415,14 @@ namespace KeePassPasskeyKeyProvider.WebAuthn
 			}
 		}
 
-		/// <summary>
-		/// Device type name by transport (WEBAUTHN_CTAP_TRANSPORT_*), used as a label in the device list
-		/// </summary>
-		public static string TransportName(uint transport)
-		{
-			if ((transport & WebAuthnApi.WEBAUTHN_CTAP_TRANSPORT_INTERNAL) != 0) return "Windows Hello";
-			if ((transport & WebAuthnApi.WEBAUTHN_CTAP_TRANSPORT_HYBRID) != 0) return Strings.TransportPhone;
-			if ((transport & WebAuthnApi.WEBAUTHN_CTAP_TRANSPORT_USB) != 0) return Strings.TransportUsb;
-			if ((transport & WebAuthnApi.WEBAUTHN_CTAP_TRANSPORT_NFC) != 0) return Strings.TransportNfc;
-			if ((transport & WebAuthnApi.WEBAUTHN_CTAP_TRANSPORT_BLE) != 0) return Strings.TransportBluetooth;
-			return Strings.TransportDefault;
-		}
-
-		/// <summary>
-		/// Windows Hello discoverable credentials for our RP (API 4+). Empty list if there are none.
-		/// </summary>
-		public static List<PlatformCredential> ListPlatformCredentials()
+		/// <inheritdoc />
+		public List<PlatformCredential> ListPlatformCredentials()
 		{
 			var result = new List<PlatformCredential>();
 			var options = new WebAuthnApi.WEBAUTHN_GET_CREDENTIALS_OPTIONS
 			{
 				dwVersion = WebAuthnApi.WEBAUTHN_GET_CREDENTIALS_OPTIONS_VERSION_1,
-				pwszRpId = RP_ID
+				pwszRpId = PasskeyHelper.RP_ID
 			};
 
 			IntPtr pList;
@@ -480,7 +451,7 @@ namespace KeePassPasskeyKeyProvider.WebAuthn
 						DisplayName = user.pwszDisplayName ?? string.Empty
 					});
 				}
-				Log($"GetPlatformCredentialList: {result.Count} credential(s) for {RP_ID}");
+				Log($"GetPlatformCredentialList: {result.Count} credential(s) for {PasskeyHelper.RP_ID}");
 				return result;
 			}
 			finally
@@ -489,16 +460,44 @@ namespace KeePassPasskeyKeyProvider.WebAuthn
 			}
 		}
 
-		/// <summary>
-		/// Deletes a Windows Hello credential. false if not found or not Hello (e.g. YubiKey or phone).
-		/// </summary>
-		public static bool DeletePlatformCredential(byte[] credentialId)
+		/// <inheritdoc />
+		public bool DeletePlatformCredential(byte[] credentialId)
 		{
 			if (credentialId == null || credentialId.Length == 0) return false;
 			int hr = WebAuthnApi.WebAuthNDeletePlatformCredential((uint)credentialId.Length, credentialId);
 			Log($"DeletePlatformCredential({credentialId.Length} bytes): " +
-			    (hr == 0 ? "OK" : $"{WebAuthnApi.WebAuthNGetErrorName(hr)} (0x{hr:X8})"));
+				(hr == 0 ? "OK" : $"{WebAuthnApi.WebAuthNGetErrorName(hr)} (0x{hr:X8})"));
 			return hr == 0;
+		}
+
+		/// <inheritdoc />
+		public bool TryGetPlatformAuthenticatorAvailability(out bool isAvailable, out int hresult)
+		{
+			try
+			{
+				hresult = WebAuthnApi.WebAuthNIsUserVerifyingPlatformAuthenticatorAvailable(out isAvailable);
+				return hresult == 0;
+			}
+			catch (DllNotFoundException)
+			{
+				isAvailable = false;
+				hresult = -1;
+				return false;
+			}
+			catch (EntryPointNotFoundException)
+			{
+				isAvailable = false;
+				hresult = -1;
+				return false;
+			}
+		}
+
+		/// <inheritdoc />
+		public TimeSpan GetPlatformCredentialWaitTimeout(uint transport)
+		{
+			return (transport & WebAuthnApi.WEBAUTHN_CTAP_TRANSPORT_INTERNAL) != 0
+				? TimeSpan.FromSeconds(30)
+				: TimeSpan.FromMilliseconds(500);
 		}
 
 		/// <summary>
@@ -517,7 +516,7 @@ namespace KeePassPasskeyKeyProvider.WebAuthn
 				.Replace('+', '-')
 				.Replace('/', '_');
 
-			return $"{{\"type\":\"{type}\",\"challenge\":\"{challengeBase64}\",\"origin\":\"https://{RP_ID}\"}}";
+			return $"{{\"type\":\"{type}\",\"challenge\":\"{challengeBase64}\",\"origin\":\"https://{PasskeyHelper.RP_ID}\"}}";
 		}
 
 		/// <summary>
@@ -525,7 +524,7 @@ namespace KeePassPasskeyKeyProvider.WebAuthn
 		/// The WebAuthn dialog is z-ordered relative to hWnd: if the owner is inactive (or hWnd = 0),
 		/// the dialog opens beneath the KeePass window.
 		/// </summary>
-		private static IntPtr PrepareOwnerWindow(IntPtr windowHandle)
+		private IntPtr PrepareOwnerWindow(IntPtr windowHandle)
 		{
 			IntPtr foreground = User32.GetForegroundWindow();
 			uint currentProcess = User32.GetCurrentProcessId();
@@ -558,7 +557,7 @@ namespace KeePassPasskeyKeyProvider.WebAuthn
 		/// replaces it with a ghost window and the "Windows Security" dialog ends up beneath it.
 		/// The owner window is disabled for the duration of the call (as with a modal dialog).
 		/// </summary>
-		private static int RunNativeCall(IntPtr ownerHandle, Func<int> nativeCall)
+		private int RunNativeCall(IntPtr ownerHandle, Func<int> nativeCall)
 		{
 			if (!Application.MessageLoop)
 				return nativeCall();
@@ -613,7 +612,7 @@ namespace KeePassPasskeyKeyProvider.WebAuthn
 		/// <summary>
 		/// Fallback: finds the "Windows Security" window and brings it to the foreground (once).
 		/// </summary>
-		private static bool RaiseSecurityDialog()
+		private bool RaiseSecurityDialog()
 		{
 			IntPtr dialog = User32.FindWindow(SECURITY_DIALOG_CLASS, null);
 			if (dialog == IntPtr.Zero || !User32.IsWindowVisible(dialog))
@@ -690,34 +689,9 @@ namespace KeePassPasskeyKeyProvider.WebAuthn
 	}
 
 	/// <summary>
-	/// MakeCredential / GetAssertion result: credential ID and PRF secret
-	/// </summary>
-	public class PrfResult
-	{
-		public byte[] CredentialId { get; set; }
-
-		/// <summary>PRF secret (32 bytes). null at creation on API &lt; 8, then GetPrfSecret is needed</summary>
-		public byte[] PrfSecret { get; set; }
-
-		/// <summary>Authenticator transport (WEBAUTHN_CTAP_TRANSPORT_*); 0 if unknown</summary>
-		public uint Transport { get; set; }
-	}
-
-	/// <summary>
-	/// Windows Hello credential from WebAuthNGetPlatformCredentialList
-	/// </summary>
-	public class PlatformCredential
-	{
-		public byte[] CredentialId { get; set; }
-		public string UserName { get; set; }
-		/// <summary>Full database path (plugin credential) or user name</summary>
-		public string DisplayName { get; set; }
-	}
-
-	/// <summary>
 	/// Exception for WebAuthn errors
 	/// </summary>
-	public class WebAuthnException : Exception
+	public class WebAuthnException : PasskeyException
 	{
 		public WebAuthnException(string message) : base(message)
 		{

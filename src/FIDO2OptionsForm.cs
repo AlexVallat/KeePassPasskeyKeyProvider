@@ -8,8 +8,8 @@ using KeePassPasskeyKeyProvider.WebAuthn;
 namespace KeePassPasskeyKeyProvider
 {
 	/// <summary>
-	/// KeePassPasskeyKeyProvider plugin form: WebAuthn API info, Windows Hello credential cleanup
-	/// and PRF diagnostics. Database devices are on the "FIDO2" tab in "File → Database Settings".
+	/// KeePassPasskeyKeyProvider plugin form: passkey provider information and credential cleanup.
+	/// Database devices are on the "FIDO2" tab in "File → Database Settings".
 	/// </summary>
 	public partial class FIDO2OptionsForm : Form
 	{
@@ -20,19 +20,20 @@ namespace KeePassPasskeyKeyProvider
 		{
 			InitializeComponent();
 			host = pluginHost;
-			groupBoxHello.Text = string.Format(Strings.HelloCredentialsGroup, WebAuthnHelper.RpId);
-
-			if (!WebAuthnHelper.IsWebAuthnAvailable())
+			IPasskeyHelper passkeyHelper = PasskeyHelper.Instance;
+			if (passkeyHelper is UnavailablePasskeyHelper)
 			{
-				ShowError(Strings.WebAuthnUnavailableRequires);
+				groupBoxHello.Text = Strings.PasskeyCredentialCleanup;
+				ShowError(string.Format(Strings.PasskeyProviderUnavailable, passkeyHelper.Name));
 				checkedListCredentials.Enabled = false;
 				buttonDeleteChecked.Enabled = false;
 				buttonRefresh.Enabled = false;
 				return;
 			}
 
-			uint apiVersion = WebAuthnHelper.GetApiVersion();
-			ShowInfo(string.Format(Strings.WebAuthnAvailableInfo, apiVersion));
+			groupBoxHello.Text = string.Format(Strings.PasskeyCredentialsGroup, PasskeyHelper.RP_ID);
+
+			ShowInfo(string.Format(Strings.PasskeyProviderAvailable, passkeyHelper.Name));
 			RefreshCredentials();
 		}
 
@@ -91,7 +92,7 @@ namespace KeePassPasskeyKeyProvider
 		}
 
 		/// <summary>
-		/// WebAuthNDeletePlatformCredential blocks the thread for tens of seconds — delete in the background,
+		/// Platform credential deletion may block the thread for tens of seconds — delete in the background,
 		/// showing progress; the UI is blocked meanwhile.
 		/// </summary>
 		private void DeleteInBackground(List<HelloCredentialInfo> toDelete)
@@ -105,7 +106,7 @@ namespace KeePassPasskeyKeyProvider
 				{
 					int current = i + 1;
 					BeginInvoke(new Action(() => ReportProgress(current, toDelete.Count)));
-					if (WebAuthnHelper.DeletePlatformCredential(toDelete[i].Credential.CredentialId)) deleted++;
+					if (PasskeyHelper.Instance.DeletePlatformCredential(toDelete[i].Credential.CredentialId)) deleted++;
 				}
 				return deleted;
 			}).ContinueWith(t =>

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Text;
 using System.Windows.Forms;
 using KeePassPasskeyKeyProvider.WebAuthn;
@@ -6,7 +6,7 @@ using KeePassPasskeyKeyProvider.WebAuthn;
 namespace KeePassPasskeyKeyProvider
 {
 	/// <summary>
-	/// Form for diagnosing FIDO2 security keys and checking PRF (Pseudo-Random Function) support
+	/// Form for diagnosing passkey authenticators and their supported key derivation features.
 	/// </summary>
 	public partial class FIDO2DiagnosticsForm : Form
 	{
@@ -79,6 +79,7 @@ namespace KeePassPasskeyKeyProvider
 			this.Controls.Add(this.btnTestHmacSecret);
 			this.Controls.Add(this.btnCheckApiVersion);
 			this.Controls.Add(this.txtLog);
+			this.Icon = PasskeyIcons.FormIcon;
 			this.MinimumSize = new System.Drawing.Size(600, 400);
 			this.Name = "FIDO2DiagnosticsForm";
 			this.StartPosition = FormStartPosition.CenterParent;
@@ -111,25 +112,33 @@ namespace KeePassPasskeyKeyProvider
 			try
 			{
 				Log(Strings.DiagCheckingApi);
-				
-				if (!WebAuthnHelper.IsWebAuthnAvailable())
+
+				IPasskeyHelper passkeyHelper = PasskeyHelper.Instance;
+				if (passkeyHelper is UnavailablePasskeyHelper)
 				{
-					Log(Strings.DiagApiUnavailable);
-					Log(Strings.DiagApiRequirement);
+					Log(string.Format(Strings.DiagProviderUnavailable, passkeyHelper.Name));
+
+					if (passkeyHelper is UnavailablePasskeyHelper unavailableHelper)
+					{
+						foreach (string reason in unavailableHelper.UnavailableReasons)
+						{
+							if (!string.IsNullOrEmpty(reason) && reason != Strings.PasskeyAuthenticationUnavailable)
+								Log("  " + reason);
+						}
+					}
 					return;
 				}
 
-				Log(Strings.DiagApiAvailable);
-
-				uint version = WebAuthnHelper.GetApiVersion();
-				Log(string.Format(Strings.DiagApiVersion, version));
+				Log(string.Format(Strings.DiagProviderAvailable, passkeyHelper.Name));
 
 				bool isPlatformAuthAvailable = false;
-				int hr = WebAuthnApi.WebAuthNIsUserVerifyingPlatformAuthenticatorAvailable(out isPlatformAuthAvailable);
+				int hr;
+				passkeyHelper.TryGetPlatformAuthenticatorAvailability(out isPlatformAuthAvailable, out hr);
 				
 				if (hr == 0)
 				{
-					Log($"✓ Platform Authenticator: {(isPlatformAuthAvailable ? Strings.DiagPlatformAvailable : Strings.DiagPlatformUnavailable)}");
+					Log(string.Format(Strings.DiagPlatformAuthenticator,
+						isPlatformAuthAvailable ? Strings.DiagPlatformAvailable : Strings.DiagPlatformUnavailable));
 				}
 				else
 				{
@@ -150,7 +159,7 @@ namespace KeePassPasskeyKeyProvider
 			}
 		}
 
-		private void BtnTestHmacSecret_Click(object sender, EventArgs e)
+		private async void BtnTestHmacSecret_Click(object sender, EventArgs e)
 		{
 			try
 			{
@@ -184,7 +193,22 @@ namespace KeePassPasskeyKeyProvider
 				Log($"  User ID: {BitConverter.ToString(testUserId, 0, 8).Replace("-", "")}... ({testUserId.Length} {Strings.Bytes})");
 
 				// Enable logging for diagnostics
-				WebAuthnHelper.Logger = (msg) => Log($"  {msg}");
+				IPasskeyHelper passkeyHelper = PasskeyHelper.Instance;
+				if (passkeyHelper is UnavailablePasskeyHelper)
+				{
+					Log(string.Format(Strings.DiagProviderUnavailable, passkeyHelper.Name));
+					if (passkeyHelper is UnavailablePasskeyHelper unavailableHelper)
+					{
+						foreach (string reason in unavailableHelper.UnavailableReasons)
+						{
+							if (!string.IsNullOrEmpty(reason) && reason != Strings.PasskeyAuthenticationUnavailable)
+								Log("  " + reason);
+						}
+					}
+					Log("----------------------------------------");
+					return;
+				}
+				passkeyHelper.Logger = (msg) => Log($"  {msg}");
 
 				// Create the credential
 				byte[] credentialId;
@@ -192,7 +216,7 @@ namespace KeePassPasskeyKeyProvider
 				uint transport;
 				try
 				{
-					var created = WebAuthnHelper.CreateCredential(this.Handle, testUserId, "KeePass: PRF diagnostics");
+					var created = passkeyHelper.CreateCredential(this.Handle, testUserId, "KeePass: PRF diagnostics");
 					credentialId = created.CredentialId;
 					creationSecret = created.PrfSecret;
 					transport = created.Transport;
@@ -201,12 +225,12 @@ namespace KeePassPasskeyKeyProvider
 					if (creationSecret != null)
 						Log(string.Format(Strings.DiagCreationSecret, creationSecret.Length));
 				}
-				catch (WebAuthnException ex)
+				catch (PasskeyException ex)
 				{
 					Log(string.Format(Strings.DiagCreateFailed, ex.Message));
 					Log("----------------------------------------");
 					Log("");
-					WebAuthnHelper.Logger = null;
+					passkeyHelper.Logger = null;
 					return;
 				}
 
@@ -214,17 +238,19 @@ namespace KeePassPasskeyKeyProvider
 				Log(Strings.DiagStep2Getting);
 				Log(Strings.DiagPinAgain);
 
-				if ((transport & WebAuthnApi.WEBAUTHN_CTAP_TRANSPORT_INTERNAL) != 0)
-					WaitForPlatformCredential();
-				else
-					System.Threading.Thread.Sleep(500);
+				TimeSpan waitTimeout = PasskeyHelper.Instance.GetPlatformCredentialWaitTimeout(transport);
+				if (!await WaitForPlatformCredential(waitTimeout))
+				{
+					passkeyHelper.Logger = null;
+					return;
+				}
 
 				// Get the PRF secret
 				byte[] prfSecret;
 				try
 				{
 					// allowList contains only the test credential, so real database credentials are not involved
-					PrfResult assertion = WebAuthnHelper.GetPrfSecret(this.Handle, new[] { credentialId });
+					PrfResult assertion = PasskeyHelper.Instance.GetPrfSecret(this.Handle, new[] { credentialId });
 					prfSecret = assertion.PrfSecret;
 
 					if (prfSecret != null && prfSecret.Length > 0)
@@ -255,7 +281,7 @@ namespace KeePassPasskeyKeyProvider
 						Log(Strings.DiagKeyMayNotSupport);
 					}
 				}
-				catch (WebAuthnException ex)
+				catch (PasskeyException ex)
 				{
 					Log(string.Format(Strings.DiagGetSecretFailed, ex.Message));
 					Log("");
@@ -277,7 +303,8 @@ namespace KeePassPasskeyKeyProvider
 				}
 
 				// Disable logging
-				WebAuthnHelper.Logger = null;
+				IPasskeyHelper helper = PasskeyHelper.Instance;
+				if (helper != null) helper.Logger = null;
 
 				Log("");
 				Log(Strings.DiagTestFinished);
@@ -291,25 +318,24 @@ namespace KeePassPasskeyKeyProvider
 				Log($"   Stack Trace: {ex.StackTrace}");
 				Log("----------------------------------------");
 				Log("");
-				WebAuthnHelper.Logger = null;
+				IPasskeyHelper helper = PasskeyHelper.Instance;
+				if (helper != null) helper.Logger = null;
 			}
 		}
 
 		/// <summary>
-		/// Windows Hello does not offer a passkey right after creating it (the "Windows Security" dialog shows only
-		/// a security key and a phone). Polling WebAuthNGetPlatformCredentialList makes it much slower (minutes),
-		/// so this just waits: opening a database about 20 s after creating its key works.
+		/// Gives a platform authenticator time to publish a newly created passkey before the form continues.
 		/// </summary>
-		private void WaitForPlatformCredential()
+		private async System.Threading.Tasks.Task<bool> WaitForPlatformCredential(TimeSpan timeout)
 		{
-			const int seconds = 30;
-			Log(string.Format(Strings.DiagWaitingForHello, seconds));
-			var timer = System.Diagnostics.Stopwatch.StartNew();
-			while (timer.Elapsed.TotalSeconds < seconds && !IsDisposed)
-			{
-				System.Threading.Thread.Sleep(100);
-				Application.DoEvents();
-			}
+			if (timeout <= TimeSpan.Zero)
+				return !IsDisposed;
+
+			if (timeout >= TimeSpan.FromSeconds(1))
+				Log(string.Format(Strings.DiagWaitingForHello, (int)Math.Ceiling(timeout.TotalSeconds)));
+
+			await System.Threading.Tasks.Task.Delay(timeout).ConfigureAwait(true);
+			return !IsDisposed;
 		}
 
 		private void BtnClose_Click(object sender, EventArgs e)

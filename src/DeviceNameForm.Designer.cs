@@ -135,6 +135,7 @@ namespace KeePassPasskeyKeyProvider
 			this.ClientSize = new System.Drawing.Size(540, 260);
 			this.Controls.Add(this.layout);
 			this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedDialog;
+			this.Icon = PasskeyIcons.FormIcon;
 			this.MaximizeBox = false;
 			this.MinimizeBox = false;
 			this.Name = "DeviceNameForm";
