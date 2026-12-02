@@ -41,6 +41,8 @@ namespace KeePassPasskeyKeyProvider
 		/// <summary>"FIDO2 authentication error:
 		/// {0}"</summary>
 		public static string AuthenticationError => Get();
+		/// <summary>"When unlocking a database, prompt immediately for passkey"</summary>
+		public static string AutoLogOnLabel => Get();
 		/// <summary>"The authenticator does not support hmac-secret/PRF. Use a FIDO2 security key with hmac-secret support (YubiKey 5, SoloKey, etc.) or a phone with a password manager that supports PRF."</summary>
 		public static string AuthenticatorNoPrf => Get();
 		/// <summary>"Back"</summary>

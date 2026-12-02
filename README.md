@@ -29,6 +29,7 @@ You can still keep a password as a second factor.
 ## Fork Differences
 
 - **Direct YubiKey support without WebAuthn** Windows 10 does not support WebAuthn API v4+, so cannot be used. This allows YubiKeys to be used to store passkeys without requiring Windows 11. This does require KeePass to be run as administrator.
+- **Auto logon option** to immediately prompt for passkey when unlocking a database (if not using a password as a second factor). One less click to unlock a database.
 
 ## Requirements
 

@@ -58,6 +58,9 @@
 		<value>Ошибка FIDO2 аутентификации:
 {0}</value>
 	</data>
+	<data name="AutoLogOnLabel" xml:space="preserve">
+		<value>При разблокировке базы данных сразу запрашивать ключ доступа</value>
+	</data>
 	<data name="AuthenticatorNoPrf" xml:space="preserve">
 		<value>Аутентификатор не поддерживает hmac-secret/PRF. Используйте FIDO2‑ключ с поддержкой hmac-secret (YubiKey 5, SoloKey и т. п.) или телефон с менеджером паролей, поддерживающим PRF.</value>
 	</data>

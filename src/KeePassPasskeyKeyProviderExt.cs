@@ -1,11 +1,14 @@
 using System;
+using System.Diagnostics;
 using System.Drawing;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Windows.Forms;
 using KeePass.Forms;
 using KeePass.Plugins;
 using KeePass.UI;
 using KeePassLib;
+using KeePassLib.Serialization;
 
 namespace KeePassPasskeyKeyProvider
 {
@@ -106,9 +109,19 @@ namespace KeePassPasskeyKeyProvider
 		/// </summary>
 		private void OnWindowAdded(object sender, GwmWindowEventArgs e)
 		{
-			var settingsForm = e.Form as DatabaseSettingsForm;
-			if (settingsForm == null) return;
+			switch (e?.Form)
+			{
+				case DatabaseSettingsForm settingsForm:
+					AddFido2SettingsTab(settingsForm);
+					break;
+				case KeyPromptForm keyPromptForm:
+					HookKeyPromptAutoSubmit(keyPromptForm);
+					break;
+			}
+		}
 
+		private void AddFido2SettingsTab(DatabaseSettingsForm settingsForm)
+		{
 			TabControl tabs = FindTabControl(settingsForm);
 			if (tabs == null) return;
 
@@ -127,6 +140,63 @@ namespace KeePassPasskeyKeyProvider
 					tabs.SelectedTab = page;
 				control.Initialize(PluginHost, db);
 			};
+
+			settingsForm.FormClosing += (s, args) =>
+			{
+				if (settingsForm.DialogResult == DialogResult.OK)
+					control.ApplyAutoLogOnSetting();
+			};
+		}
+
+		private static void HookKeyPromptAutoSubmit(KeyPromptForm keyPromptForm)
+		{
+			bool autoSubmitAttempted = false;
+			keyPromptForm.Shown += (s, args) =>
+			{
+				if (autoSubmitAttempted) return;
+				autoSubmitAttempted = true;
+
+				IOConnectionInfo ioc = GetKeyPromptIOConnectionInfo(keyPromptForm);
+				bool autoLogOn = false;
+				if (ioc != null)
+				{
+					try
+					{
+						autoLogOn = DeviceKeyStore.LoadAutoLogOnFromFile(ioc);
+					}
+					catch (Exception ex)
+					{
+						Debug.WriteLine("KeePassPasskeyKeyProvider: failed to read AutoLogOn setting: " + ex);
+					}
+				}
+				if (!autoLogOn) return;
+
+				var passwordCheck = keyPromptForm.Controls.Find("m_cbPassword", true);
+				var keyFileCheck = keyPromptForm.Controls.Find("m_cbKeyFile", true);
+				var keyFileCombo = keyPromptForm.Controls.Find("m_cmbKeyFile", true);
+				var okButton = keyPromptForm.Controls.Find("m_btnOK", true);
+				if (passwordCheck.Length != 1 || keyFileCheck.Length != 1 ||
+					keyFileCombo.Length != 1 || okButton.Length != 1)
+					return;
+
+				var password = passwordCheck[0] as CheckBox;
+				var keyFile = keyFileCheck[0] as CheckBox;
+				var keyProvider = keyFileCombo[0] as ComboBox;
+				var ok = okButton[0] as Button;
+				if (password == null || keyFile == null || keyProvider == null || ok == null)
+					return;
+
+				if (!password.Checked && keyFile.Checked &&
+					string.Equals(keyProvider.Text, FIDO2KeyProvider.ProviderName, StringComparison.Ordinal) &&
+					ok.Enabled)
+					ok.PerformClick();
+			};
+		}
+
+		private static IOConnectionInfo GetKeyPromptIOConnectionInfo(KeyPromptForm keyPromptForm)
+		{
+			FieldInfo field = typeof(KeyPromptForm).GetField("m_ioInfo", BindingFlags.Instance | BindingFlags.NonPublic);
+			return field?.GetValue(keyPromptForm) as IOConnectionInfo;
 		}
 
 		private static TabControl FindTabControl(Control parent)

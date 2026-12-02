@@ -81,6 +81,7 @@ namespace KeePassPasskeyKeyProvider
 		//   byte[64] ECDSA P‑256 / SHA‑256 signature (r ‖ s) over all preceding bytes
 		// KeyWrap: Q (65) ‖ d ⊕ S (32) ‖ ephemeral public key (65) ‖ wrapped K (32) ‖ owner tag (32)
 		private const string CustomDataKey = "KeePassFIDO2.Devices";
+		private const string AutoLogOnCustomDataKey = "KeePassFIDO2.AutoLogOn";
 		private const byte FormatVersion = 4;
 		// Private scalar of SK (base64) in the encrypted CustomData
 		private const string SigningKeyDataKey = "KeePassFIDO2.SigningKey";
@@ -109,6 +110,29 @@ namespace KeePassPasskeyKeyProvider
 		{
 			RestoreIfChanged(db);
 			return Parse(db.PublicCustomData.GetByteArray(CustomDataKey));
+		}
+
+		public static bool GetAutoLogOn(PwDatabase db)
+		{
+			return db?.PublicCustomData.GetBool(AutoLogOnCustomDataKey, false) ?? false;
+		}
+
+		public static bool SetAutoLogOn(PwDatabase db, bool enabled)
+		{
+			if (db == null) return false;
+
+			bool previous = GetAutoLogOn(db);
+			if (previous == enabled)
+				return false;
+
+			db.PublicCustomData.SetBool(AutoLogOnCustomDataKey, enabled);
+			db.Modified = true;
+			return true;
+		}
+
+		public static bool LoadAutoLogOnFromFile(IOConnectionInfo ioc)
+		{
+			return ReadPublicCustomData(ioc)?.GetBool(AutoLogOnCustomDataKey, false) ?? false;
 		}
 
 		public static List<DeviceRecord> Load(PwDatabase db)

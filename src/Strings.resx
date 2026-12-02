@@ -58,6 +58,9 @@
 		<value>FIDO2 authentication error:
 {0}</value>
 	</data>
+	<data name="AutoLogOnLabel" xml:space="preserve">
+		<value>When unlocking a database, prompt immediately for passkey</value>
+	</data>
 	<data name="AuthenticatorNoPrf" xml:space="preserve">
 		<value>The authenticator does not support hmac-secret/PRF. Use a FIDO2 security key with hmac-secret support (YubiKey 5, SoloKey, etc.) or a phone with a password manager that supports PRF.</value>
 	</data>

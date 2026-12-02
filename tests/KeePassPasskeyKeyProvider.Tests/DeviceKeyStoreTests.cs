@@ -13,6 +13,7 @@ namespace KeePassPasskeyKeyProvider.Tests
 	{
 		private const string RecordsKey = "KeePassFIDO2.Devices";
 		private const string SigningKeyKey = "KeePassFIDO2.SigningKey";
+		private const string AutoLogOnKey = "KeePassFIDO2.AutoLogOn";
 
 		private readonly byte[] key = TestData.Random(KeyWrap.KeyLength);
 		private readonly byte[] deviceSecret = TestData.Random(KeyWrap.KeyLength);
@@ -142,6 +143,26 @@ namespace KeePassPasskeyKeyProvider.Tests
 
 			File.WriteAllBytes(path, TestData.Random(100));
 			Assert.IsTrue(DeviceKeyStore.LoadAllFromFile(IOConnectionInfo.FromPath(path)).IsEmpty);
+		}
+
+		[TestMethod]
+		public void AutoLogOnSettingIsStoredInPublicHeader()
+		{
+			var db = new PwDatabase();
+			Assert.IsFalse(DeviceKeyStore.GetAutoLogOn(db));
+			Assert.IsFalse(DeviceKeyStore.SetAutoLogOn(db, false));
+
+			Assert.IsTrue(DeviceKeyStore.SetAutoLogOn(db, true));
+			Assert.IsTrue(DeviceKeyStore.GetAutoLogOn(db));
+			Assert.IsTrue(db.PublicCustomData.GetBool(AutoLogOnKey, false));
+			TestData.WriteKdbxHeader(path, db.PublicCustomData);
+			Assert.IsTrue(DeviceKeyStore.LoadAutoLogOnFromFile(IOConnectionInfo.FromPath(path)));
+
+			Assert.IsTrue(DeviceKeyStore.SetAutoLogOn(db, false));
+			Assert.IsFalse(DeviceKeyStore.GetAutoLogOn(db));
+			Assert.IsFalse(db.PublicCustomData.GetBool(AutoLogOnKey, true));
+			TestData.WriteKdbxHeader(path, db.PublicCustomData);
+			Assert.IsFalse(DeviceKeyStore.LoadAutoLogOnFromFile(IOConnectionInfo.FromPath(path)));
 		}
 
 		[TestMethod]

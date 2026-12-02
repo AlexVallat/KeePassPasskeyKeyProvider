@@ -29,7 +29,14 @@ namespace KeePassPasskeyKeyProvider
 		{
 			host = pluginHost;
 			database = db;
+			checkBoxAutoLogOn.Checked = DeviceKeyStore.GetAutoLogOn(database);
 			UpdateDeviceList();
+		}
+
+		public void ApplyAutoLogOnSetting()
+		{
+			if (database != null)
+				DeviceKeyStore.SetAutoLogOn(database, checkBoxAutoLogOn.Checked);
 		}
 
 		private bool HasRecovery => set.Recovery != null;
@@ -99,6 +106,7 @@ namespace KeePassPasskeyKeyProvider
 
 		private void SetEnabled(bool enabled, bool canAdd)
 		{
+			checkBoxAutoLogOn.Enabled = enabled;
 			listBoxDevices.Enabled = enabled;
 			textBoxDeviceName.Enabled = enabled && canAdd;
 			buttonAddDevice.Enabled = enabled && canAdd;
