@@ -21,7 +21,7 @@ namespace KeePassPasskeyKeyProvider
 	/// </summary>
 	public class FIDO2KeyProvider : KeyProvider
 	{
-		public const string ProviderName = "Passkey Key Provider (Windows WebAuthn)";
+		public const string ProviderName = "Passkey Key Provider";
 
 		/// <summary>
 		/// Device created by the last GetKey(CreatingNewKey) call, SHA‑256 of its K and the signing key its owner tag
