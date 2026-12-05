@@ -26,7 +26,16 @@ namespace KeePassPasskeyKeyProvider
 		private static Exception s_initializationException;
 
 		private readonly SynchronizationContext _uiContext;
+		private readonly object _touchPromptLock = new object();
 		private Fido2TouchDialogForm _touchPromptForm;
+		private TouchPromptState _touchPromptState;
+
+		private enum TouchPromptState
+		{
+			None,
+			Shown,
+			CloseRequested
+		}
 
 		static YubiKeyPasskeyHelper()
 		{
@@ -418,29 +427,77 @@ namespace KeePassPasskeyKeyProvider
 
 		private void ShowTouchPrompt(string message, string title, SignalUserCancel cancelAction)
 		{
+			lock (_touchPromptLock)
+			{
+				if (_touchPromptState != TouchPromptState.None)
+					return;
+
+				_touchPromptState = TouchPromptState.Shown;
+			}
+
 			Task.Run(() =>
 			{
-				using (var form = new Fido2TouchDialogForm(message))
+				Fido2TouchDialogForm form = null;
+				try
 				{
-					form.Text = title;
-					form.TopMost = true;
-					_touchPromptForm = form;
-
-					if (form.ShowDialog() == DialogResult.Cancel)
+					using (form = new Fido2TouchDialogForm(message))
 					{
-						cancelAction?.Invoke();
-					}
+						form.Text = title;
+						form.TopMost = true;
 
-					_touchPromptForm = null;
+						bool closeRequested;
+						lock (_touchPromptLock)
+						{
+							closeRequested = _touchPromptState == TouchPromptState.CloseRequested;
+						}
+
+						if (!closeRequested)
+						{
+							_touchPromptForm = form;
+
+							if (form.ShowDialog() == DialogResult.Cancel)
+							{
+								cancelAction?.Invoke();
+							}
+						}
+					}
+				}
+				finally
+				{
+					lock (_touchPromptLock)
+					{
+						_touchPromptForm = null;
+						_touchPromptState = TouchPromptState.None;
+					}
 				}
 			});
 		}
 
 		private void CloseTouchPrompt()
 		{
-			if (_touchPromptForm != null)
+			Fido2TouchDialogForm form;
+			lock (_touchPromptLock)
 			{
-				_touchPromptForm.BeginInvoke((Action)(() => _touchPromptForm.DialogResult = DialogResult.OK));
+				if (_touchPromptState == TouchPromptState.None)
+					return;
+
+				_touchPromptState = TouchPromptState.CloseRequested;
+				form = _touchPromptForm;
+			}
+
+			if (form != null)
+			{
+				try
+				{
+					form.BeginInvoke((Action)(() =>
+					{
+						if (!form.IsDisposed)
+							form.DialogResult = DialogResult.OK;
+					}));
+				}
+				catch (InvalidOperationException)
+				{
+				}
 			}
 		}
 

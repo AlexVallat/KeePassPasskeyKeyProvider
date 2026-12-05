@@ -50,9 +50,9 @@ namespace KeePassPasskeyKeyProvider
 				if (!ctx.CreatingNewKey)
 					return Unlock(ctx);
 
-				if (PasskeyHelper.Instance is UnavailablePasskeyHelper)
+				if (PasskeyHelper.Instance is UnavailablePasskeyHelper unavailableHelper)
 				{
-					MessageService.ShowWarning(Strings.WebAuthnUnavailable);
+					MessageService.ShowWarning(GetUnavailableMessage(unavailableHelper));
 					return null;
 				}
 				return CreateNewCredential(ctx);
@@ -353,8 +353,8 @@ namespace KeePassPasskeyKeyProvider
 				return null;
 
 			string problem;
-			if (PasskeyHelper.Instance is UnavailablePasskeyHelper)
-				problem = Strings.WebAuthnUnavailable;
+			if (PasskeyHelper.Instance is UnavailablePasskeyHelper unavailableHelper)
+				problem = GetUnavailableMessage(unavailableHelper);
 			else
 			{
 				try
@@ -372,6 +372,20 @@ namespace KeePassPasskeyKeyProvider
 				}
 			}
 			return UnlockWithRecoveryPhrase(set, problem);
+		}
+
+		private static string GetUnavailableMessage(UnavailablePasskeyHelper unavailableHelper)
+		{
+			var reasons = new List<string>();
+			foreach (string reason in unavailableHelper.UnavailableReasons)
+			{
+				if (!string.IsNullOrEmpty(reason) && reason != Strings.PasskeyAuthenticationUnavailable)
+					reasons.Add(reason);
+			}
+
+			return reasons.Count > 0
+				? string.Join("\n", reasons.ToArray())
+				: Strings.WebAuthnUnavailable;
 		}
 
 		/// <summary>K unwrapped with the secret R of the entered phrase</summary>
