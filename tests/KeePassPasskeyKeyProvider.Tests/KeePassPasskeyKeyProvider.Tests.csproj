@@ -3,8 +3,6 @@
 	<PropertyGroup>
 		<TargetFramework>net472</TargetFramework>
 		<IsPackable>false</IsPackable>
-		<!-- Same KeePass installation as the plugin project. Override: -p:KeePassDir=...\ -->
-		<KeePassDir Condition=" '$(KeePassDir)' == '' ">C:\Program Files\KeePass Password Safe 2\</KeePassDir>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -14,11 +12,22 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<!-- Release: tests run against the build that ships (Debug deploys into the KeePass folder) -->
-		<ProjectReference Include="..\..\KeePassPasskeyKeyProvider.csproj" SetConfiguration="Configuration=Release" />
-		<Reference Include="KeePass">
-			<HintPath>$(KeePassDir)KeePass.exe</HintPath>
-		</Reference>
+	  <ProjectReference Include="..\..\KeePassPasskeyKeyProvider.csproj" />
 	</ItemGroup>
+
+	<Choose>
+		<When Condition="'$(Configuration)'=='Debug'">
+			<ItemGroup>
+				<ProjectReference Include="..\..\..\KeePass-Source\KeePass\KeePass.csproj" />
+			</ItemGroup>
+		</When>
+		<Otherwise>
+			<ItemGroup>
+				<Reference Include="KeePass">
+					<HintPath>..\..\..\KeePass BinCompat\2.52\KeePass.exe</HintPath>
+				</Reference>
+			</ItemGroup>
+		</Otherwise>
+	</Choose>
 
 </Project>

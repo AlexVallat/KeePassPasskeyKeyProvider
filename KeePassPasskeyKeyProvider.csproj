@@ -4,18 +4,15 @@
     <UseWindowsForms>true</UseWindowsForms>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <EmbeddedResourceUseDependentUponConvention>true</EmbeddedResourceUseDependentUponConvention>
-    <!-- KeePass installation: KeePass.exe reference and the Debug deploy target. Override: -p:KeePassDir=...\ -->
-    <KeePassDir Condition=" '$(KeePassDir)' == '' ">C:\Program Files\KeePass Password Safe 2\</KeePassDir>
-
     <Company>Grigory Ermolaev, Alex Vallat</Company>
     <Product>KeePass Plugin</Product>
     <Description>Opens databases with a passkey: a FIDO2 security key, a phone or Windows Hello (Windows WebAuthn API, hmac-secret/PRF).</Description>
     <Copyright>Copyright © Grigory Ermolaev, Alex Vallat 2006</Copyright>
-    <AssemblyVersion>2.48</AssemblyVersion> <!-- Version of KeePass it's compatible with -->
+    <AssemblyVersion>2.52</AssemblyVersion> <!-- Version of KeePass it's compatible with -->
     <FileVersion>1.0.1.0</FileVersion> <!-- Version of the plugin itself -->
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
-    <OutputPath>$(KeePassDir)Plugins\KeePassPasskeyKeyProvider\</OutputPath>
+    <OutputPath>..\KeePass-Source\Build\KeePass\Debug\Plugins\KeePassPasskeyKeyProvider\</OutputPath>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
     <!-- No PDB: the release DLL is reproducible (same bytes on any machine) and has no debug directory -->
@@ -24,6 +21,28 @@
     <!-- Source paths in the compiled output must not contain the local folder -->
     <PathMap>$(MSBuildProjectDirectory)\=.\</PathMap>
   </PropertyGroup>
+
+	<Choose>
+		<When Condition="'$(Configuration)'=='Debug'">
+			<ItemGroup>
+				<ProjectReference Include="..\KeePass-Source\KeePass\KeePass.csproj">
+					<Private>False</Private>
+				</ProjectReference>
+			</ItemGroup>
+		</When>
+		<Otherwise>
+			<ItemGroup>
+				<Reference Include="KeePass">
+					<HintPath>..\KeePass BinCompat\2.52\KeePass.exe</HintPath>
+					<Private>False</Private>
+				</Reference>
+			</ItemGroup>
+		</Otherwise>
+	</Choose>
+	<ItemGroup>
+		<PackageReference Include="Yubico.YubiKey" Version="1.18.2" />
+	</ItemGroup>
+	
   <ItemGroup>
     <Compile Remove="tests\**" />
     <EmbeddedResource Remove="tests\**" />
@@ -52,12 +71,5 @@
   </ItemGroup>
   <ItemGroup>
     <None Remove="KeePassPasskeyKeyProvider.sln.DotSettings" />
-  </ItemGroup>
-  <ItemGroup>
-    <Reference Include="KeePass">
-      <HintPath>$(KeePassDir)KeePass.exe</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <PackageReference Include="Yubico.YubiKey" Version="1.18.2" />
   </ItemGroup>
 </Project>
